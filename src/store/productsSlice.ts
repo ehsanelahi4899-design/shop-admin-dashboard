@@ -18,12 +18,17 @@ const initialState: ProductsState = {
   saving: false,
 };
 
-const STORAGE_KEY = 'shopadmin.products.v1';
+// v2: the v1 key could hold an empty list written while the catalogue was
+// still loading (see store/index.ts), which the loader then read back as
+// "the user has no products". v2 starts from a clean key.
+const STORAGE_KEY = 'shopadmin.products.v2';
 
 function loadPersisted(): Product[] | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? (JSON.parse(raw) as Product[]) : null;
+    if (!raw) return null;
+    const parsed: unknown = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as Product[]) : null;
   } catch {
     return null;
   }

@@ -77,6 +77,13 @@ describe('computeDashboardStats', () => {
     expect(stats.topProducts[0].id).toBe('p06'); // Drift USB-C Hub, 812 sold
     expect(stats.topProducts).toHaveLength(5);
   });
+
+  it('returns no top products when the product list has not loaded yet', () => {
+    // The dashboard must not render this as an empty "Top sellers" list —
+    // an empty product list here means "still loading", not "nothing sold".
+    const stats = computeDashboardStats(seedSales, [], 30);
+    expect(stats.topProducts).toHaveLength(0);
+  });
 });
 
 describe('revenueByCategory', () => {
@@ -85,6 +92,20 @@ describe('revenueByCategory', () => {
     expect(result[0].value).toBeGreaterThanOrEqual(result[1].value);
     expect(result.reduce((s, r) => s + r.value, 0)).toBeGreaterThan(0);
     expect(new Set(result.map((r) => r.name)).size).toBe(result.length);
+  });
+
+  it('returns an empty list when there are no products', () => {
+    expect(revenueByCategory([])).toEqual([]);
+  });
+
+  it('omits categories with no revenue instead of rendering zero-value slices', () => {
+    const unsold: Product[] = [
+      { ...seedProducts[0], id: 'x1', sold: 0 },
+      { ...seedProducts[1], id: 'x2', sold: 0 },
+    ];
+    expect(revenueByCategory(unsold)).toEqual([]);
+    const mixed = [...unsold, seedProducts[3]]; // Gaming mouse, 540 sold
+    expect(revenueByCategory(mixed).map((r) => r.name)).toEqual(['Gaming']);
   });
 });
 

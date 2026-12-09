@@ -92,6 +92,9 @@ export function revenueByCategory(products: Product[]): { name: Category; value:
   }
   return [...totals.entries()]
     .map(([name, value]) => ({ name, value: Math.round(value) }))
+    // A category only counts once it has actually earned revenue — otherwise
+    // a shelf of unsold products would render an empty (all-zero) donut.
+    .filter((entry) => entry.value > 0)
     .sort((a, b) => b.value - a.value);
 }
 

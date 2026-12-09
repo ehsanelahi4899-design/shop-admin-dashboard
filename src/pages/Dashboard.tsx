@@ -1,19 +1,28 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { fetchSales } from '../lib/api';
 import { computeDashboardStats, formatCurrency, formatNumber, revenueByCategory } from '../lib/utils';
-import { useAppSelector, useAsync } from '../hooks';
+import { useAppDispatch, useAppSelector, useAsync } from '../hooks';
 import { CategoryDonut, SalesChart } from '../components/charts';
 import { EmptyState, ErrorState, SkeletonCard, SkeletonTable, Sparkline, StatCard, StatusBadge } from '../components/ui';
 import { formatDate } from '../lib/utils';
+import { fetchProducts } from '../store/productsSlice';
 
 const RANGES = [7, 30, 90] as const;
 
 export default function Dashboard() {
+  const dispatch = useAppDispatch();
   const products = useAppSelector((s) => s.products.items);
   const productsStatus = useAppSelector((s) => s.products.status);
+  const productsError = useAppSelector((s) => s.products.error);
   const orders = useAppSelector((s) => s.orders.items);
   const [rangeDays, setRangeDays] = useState<(typeof RANGES)[number]>(30);
   const { data: sales, loading, error, reload } = useAsync(fetchSales);
+
+  // Products and sales load in parallel with independent latency, so the
+  // product list is often still empty when the sales figures arrive.
+  // Treat "not loaded yet" as loading — never as "no products / no sales".
+  const productsLoading = productsStatus === 'idle' || productsStatus === 'loading';
+  const retryProducts = useCallback(() => dispatch(fetchProducts()), [dispatch]);
 
   const stats = useMemo(
     () => (sales ? computeDashboardStats(sales, products, rangeDays) : null),
@@ -111,7 +120,11 @@ export default function Dashboard() {
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Revenue by category">
           <h2 className="text-base font-semibold text-slate-900">Revenue by category</h2>
           <p className="mb-4 text-xs text-slate-500">Where the money comes from</p>
-          {categoryData.length === 0 ? (
+          {productsLoading ? (
+            <div className="skeleton-shimmer h-48 w-full rounded-xl" aria-hidden="true" />
+          ) : productsError ? (
+            <ErrorState message={productsError} onRetry={retryProducts} />
+          ) : categoryData.length === 0 ? (
             <EmptyState title="No sales yet" body="Category revenue will appear here once products start selling." />
           ) : (
             <CategoryDonut data={categoryData} />
@@ -161,7 +174,13 @@ export default function Dashboard() {
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm" aria-label="Top products">
           <h2 className="mb-4 text-base font-semibold text-slate-900">Top sellers</h2>
-          {stats ? (
+          {productsLoading || !stats ? (
+            <div className="skeleton-shimmer h-40 w-full rounded-xl" aria-hidden="true" />
+          ) : productsError ? (
+            <ErrorState message={productsError} onRetry={retryProducts} />
+          ) : stats.topProducts.length === 0 ? (
+            <EmptyState title="No top sellers yet" body="Products will appear here once they start selling." />
+          ) : (
             <ol className="space-y-3">
               {stats.topProducts.map((product, i) => (
                 <li key={product.id} className="flex items-center gap-3">
@@ -174,8 +193,6 @@ export default function Dashboard() {
                 </li>
               ))}
             </ol>
-          ) : (
-            <div className="skeleton-shimmer h-40 w-full rounded-xl" aria-hidden="true" />
           )}
         </section>
       </div>
