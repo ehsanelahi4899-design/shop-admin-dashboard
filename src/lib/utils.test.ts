@@ -141,6 +141,22 @@ describe('productsToCsv', () => {
     const product: Product = { ...seedProducts[10], name: 'Storm 27", Gaming Monitor' };
     expect(productsToCsv([product])).toContain('"Storm 27"", Gaming Monitor"');
   });
+
+  it('quotes fields containing line breaks so one product stays one row', () => {
+    const product: Product = { ...seedProducts[0], name: 'Aurora\nWireless Headphones' };
+    const csv = productsToCsv([product]);
+    expect(csv).toContain('"Aurora\nWireless Headphones"');
+    // Header + the quoted row: the embedded newline must not look like a
+    // separate record, so the row still ends with the numeric columns.
+    expect(csv.endsWith(',129.99,42,4.8,312')).toBe(true);
+  });
+
+  it('neutralises names a spreadsheet would run as a formula', () => {
+    for (const name of ['=2+2', '+2+2', '-2+2', '@SUM(A1:A2)', '  =2+2']) {
+      const product: Product = { ...seedProducts[0], name };
+      expect(productsToCsv([product])).toContain(`,'${name},`);
+    }
+  });
 });
 
 describe('validateProductForm', () => {

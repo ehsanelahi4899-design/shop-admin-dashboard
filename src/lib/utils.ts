@@ -118,9 +118,17 @@ export function filterOrders(orders: Order[], status: Order['status'] | 'all', q
 
 export function productsToCsv(products: Product[]): string {
   const header = 'SKU,Name,Category,Price (EUR),Stock,Rating,Units Sold';
-  const escape = (value: string) => (value.includes(',') || value.includes('"') ? `"${value.replace(/"/g, '""')}"` : value);
+  const escape = (value: string) => {
+    // A leading =, +, - or @ would be run as a formula when the export is
+    // opened in a spreadsheet, so neutralise it with a leading apostrophe
+    // (spreadsheets hide the apostrophe and show the text as typed).
+    const safe = /^[=+\-@\t\r]/.test(value.trimStart()) ? `'${value}` : value;
+    // Quote anything that would break the row structure — commas and quotes,
+    // but also line breaks inside a product name.
+    return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+  };
   const rows = products.map((p) =>
-    [p.sku, escape(p.name), p.category, p.price.toFixed(2), String(p.stock), String(p.rating), String(p.sold)].join(','),
+    [escape(p.sku), escape(p.name), escape(p.category), p.price.toFixed(2), String(p.stock), String(p.rating), String(p.sold)].join(','),
   );
   return [header, ...rows].join('\n');
 }
