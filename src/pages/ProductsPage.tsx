@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CATEGORIES } from '../data/seed';
 import { useAppDispatch, useAppSelector, useDebouncedValue } from '../hooks';
-import { downloadCsv, filterProducts, paginate, productsToCsv } from '../lib/utils';
+import { downloadCsv, filterProducts, paginate, productsToCsv, togglePageSelection } from '../lib/utils';
 import { removeProducts } from '../store/productsSlice';
 import { pushToast } from '../store/uiSlice';
 import type { Category, Product, SortDir, SortKey } from '../types';
@@ -56,7 +56,7 @@ export default function ProductsPage() {
   };
 
   const toggleSelectAll = (checked: boolean) => {
-    setSelected(checked ? new Set(pageItems.map((p) => p.id)) : new Set());
+    setSelected((prev) => togglePageSelection(prev, pageItems.map((p) => p.id), checked));
   };
 
   const exportCsv = () => {

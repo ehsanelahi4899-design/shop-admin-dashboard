@@ -8,6 +8,7 @@ import {
   paginate,
   productsToCsv,
   revenueByCategory,
+  togglePageSelection,
   validateProductForm,
 } from './utils';
 import { seedOrders, seedProducts, seedSales } from '../data/seed';
@@ -54,6 +55,24 @@ describe('paginate', () => {
     const { pageItems, totalPages } = paginate(seedProducts, 99, 8);
     expect(totalPages).toBe(2);
     expect(pageItems).toHaveLength(6);
+  });
+});
+
+describe('togglePageSelection', () => {
+  it('adds the current page without dropping selections from other pages', () => {
+    const result = togglePageSelection(new Set(['p01', 'p02']), ['p09', 'p10'], true);
+    expect([...result].sort()).toEqual(['p01', 'p02', 'p09', 'p10']);
+  });
+
+  it('removes only the current page when unchecked', () => {
+    const result = togglePageSelection(new Set(['p01', 'p09', 'p10']), ['p09', 'p10'], false);
+    expect([...result]).toEqual(['p01']);
+  });
+
+  it('does not mutate the previous selection', () => {
+    const previous = new Set(['p01']);
+    togglePageSelection(previous, ['p09'], true);
+    expect([...previous]).toEqual(['p01']);
   });
 });
 

@@ -48,6 +48,20 @@ export function paginate<T>(items: T[], page: number, pageSize: number): { pageI
   return { pageItems: items.slice(start, start + pageSize), totalPages };
 }
 
+/**
+ * Apply the table header checkbox to the current page only. Selections made
+ * on other pages must survive — checking "select all" here adds this page to
+ * them, and unchecking removes only this page.
+ */
+export function togglePageSelection(selected: ReadonlySet<string>, pageIds: string[], checked: boolean): Set<string> {
+  const next = new Set(selected);
+  for (const id of pageIds) {
+    if (checked) next.add(id);
+    else next.delete(id);
+  }
+  return next;
+}
+
 /* ------------------------------------------------------------------ */
 /* Dashboard calculations                                              */
 /* ------------------------------------------------------------------ */
