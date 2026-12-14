@@ -17,7 +17,7 @@ export const StatCard = memo(function StatCard({
 }: {
   label: string;
   value: string;
-  deltaPct?: number;
+  deltaPct?: number | null;
   deltaLabel?: string;
   sparkline?: ReactNode;
   icon: ReactNode;
@@ -33,14 +33,16 @@ export const StatCard = memo(function StatCard({
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">{icon}</span>
       </div>
       <div className="mt-3 flex items-end justify-between gap-2">
-        {deltaPct !== undefined && (
+        {deltaPct != null ? (
           <p className="text-xs font-medium">
             <span className={positive ? 'text-emerald-600' : 'text-rose-600'}>
               {positive ? '▲' : '▼'} {Math.abs(deltaPct)}%
             </span>{' '}
             <span className="text-slate-400">{deltaLabel ?? 'vs previous period'}</span>
           </p>
-        )}
+        ) : deltaLabel ? (
+          <p className="text-xs font-medium text-slate-400">{deltaLabel}</p>
+        ) : null}
         <div className="h-8 w-24 shrink-0">{sparkline}</div>
       </div>
     </div>

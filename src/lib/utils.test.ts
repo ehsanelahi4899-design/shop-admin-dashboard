@@ -97,6 +97,21 @@ describe('computeDashboardStats', () => {
     expect(stats.topProducts).toHaveLength(5);
   });
 
+  it('reports no delta when the range covers the whole series (no previous period)', () => {
+    // seedSales is exactly 90 days, so the 90-day view has nothing before it
+    // to compare against — it must not invent a +100% jump.
+    const stats = computeDashboardStats(seedSales, seedProducts, 90);
+    expect(stats.revenueDeltaPct).toBeNull();
+    expect(stats.ordersDeltaPct).toBeNull();
+    expect(stats.revenue).toBeCloseTo(seedSales.reduce((s, d) => s + d.revenue, 0), 2);
+  });
+
+  it('still reports a delta when a full previous period exists', () => {
+    const stats = computeDashboardStats(seedSales, seedProducts, 30);
+    expect(typeof stats.revenueDeltaPct).toBe('number');
+    expect(typeof stats.ordersDeltaPct).toBe('number');
+  });
+
   it('returns no top products when the product list has not loaded yet', () => {
     // The dashboard must not render this as an empty "Top sellers" list —
     // an empty product list here means "still loading", not "nothing sold".

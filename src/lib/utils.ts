@@ -68,9 +68,10 @@ export function togglePageSelection(selected: ReadonlySet<string>, pageIds: stri
 
 export interface DashboardStats {
   revenue: number;
-  revenueDeltaPct: number;
+  /** Null when there is no full previous period to compare against. */
+  revenueDeltaPct: number | null;
   orders: number;
-  ordersDeltaPct: number;
+  ordersDeltaPct: number | null;
   avgOrderValue: number;
   lowStockCount: number;
   topProducts: Product[];
@@ -88,11 +89,16 @@ export function computeDashboardStats(sales: DaySales[], products: Product[], ra
   const prevRevenue = previous.reduce((sum, d) => sum + d.revenue, 0);
   const orderCount = current.reduce((sum, d) => sum + d.orders, 0);
   const prevOrderCount = previous.reduce((sum, d) => sum + d.orders, 0);
+  // A delta needs a previous period of the same length. The 90-day view
+  // covers the whole sales series, so comparing it against the (empty)
+  // period before would invent a "+100% vs previous period" that never
+  // happened — report no delta instead.
+  const hasPreviousPeriod = previous.length === rangeDays;
   return {
     revenue,
-    revenueDeltaPct: pctChange(revenue, prevRevenue),
+    revenueDeltaPct: hasPreviousPeriod ? pctChange(revenue, prevRevenue) : null,
     orders: orderCount,
-    ordersDeltaPct: pctChange(orderCount, prevOrderCount),
+    ordersDeltaPct: hasPreviousPeriod ? pctChange(orderCount, prevOrderCount) : null,
     avgOrderValue: orderCount === 0 ? 0 : revenue / orderCount,
     lowStockCount: products.filter((p) => p.stock < 10).length,
     topProducts: [...products].sort((a, b) => b.sold - a.sold).slice(0, 5),

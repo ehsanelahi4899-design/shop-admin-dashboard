@@ -74,6 +74,7 @@ export default function Dashboard() {
             label="Revenue"
             value={formatCurrency(stats.revenue)}
             deltaPct={stats.revenueDeltaPct}
+            deltaLabel={stats.revenueDeltaPct === null ? 'no previous period to compare' : undefined}
             sparkline={<Sparkline points={sparkPoints} stroke="#6366f1" />}
             icon={<span aria-hidden="true">€</span>}
           />
@@ -81,6 +82,7 @@ export default function Dashboard() {
             label="Orders"
             value={formatNumber(stats.orders)}
             deltaPct={stats.ordersDeltaPct}
+            deltaLabel={stats.ordersDeltaPct === null ? 'no previous period to compare' : undefined}
             sparkline={<Sparkline points={orderSparkPoints} stroke="#0ea5e9" />}
             icon={<span aria-hidden="true">▦</span>}
           />
